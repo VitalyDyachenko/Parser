@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body bgcolor="#2b2b2b" text="#dcdcdc" link="#4a9eff">
+<font face="SansSerif">
+    <h2><font color="#4a9eff">2. Разработка грамматики</font></h2>
+
+    <p>Определим грамматику десятичных констант языка Java <b>G[&lt;Def&gt;]</b> с продукциями <b>P</b>:</p>
+
+    <ol>
+        <li><code>&lt;Def&gt; &rarr; final&lt;Space1&gt;</code></li>
+        <li><code>&lt;Space1&gt; &rarr; &#9251;&lt;Space1&gt; | &#9251;&lt;Type&gt;</code></li>
+        <li><code>&lt;Type&gt; &rarr; double&lt;Space2&gt;</code></li>
+        <li><code>&lt;Space2&gt; &rarr; &#9251;&lt;Space2&gt; | &#9251;&lt;Id&gt;</code></li>
+        <li><code>&lt;Id&gt; &rarr; &lt;IdStart&gt;&lt;IdRem&gt;</code></li>
+        <li><code>&lt;IdRem&gt; &rarr; &lt;IdChar&gt;&lt;IdRem&gt;</code></li>
+        <li><code>&lt;IdRem&gt; &rarr; =&lt;Number&gt;</code></li>
+        <li><code>&lt;Number&gt; &rarr; [+|-]&lt;UnsignedNumber&gt;[&lt;FloatSuffix&gt;];</code></li>
+        <li><code>&lt;UnsignedNumber&gt; &rarr; &lt;Decimal&gt;[&lt;Exponent&gt;] | &lt;UnsignedInt&gt;&lt;Exponent&gt;</code></li>
+        <li><code>&lt;Exponent&gt; &rarr; &lt;ExpChar&gt;&lt;Integer&gt;</code></li>
+        <li><code>&lt;Decimal&gt; &rarr; [&lt;UnsignedInt&gt;].&lt;UnsignedInt&gt; | &lt;UnsignedInt&gt;.</code></li>
+        <li><code>&lt;Integer&gt; &rarr; [+|-]&lt;UnsignedInt&gt;</code></li>
+        <li><code>&lt;UnsignedInt&gt; &rarr; &lt;Digit&gt;{&lt;Digit&gt;}</code></li>
+    </ol>
+
+    <ul>
+        <li><code>&lt;IdStart&gt; &rarr; &lt;Letter&gt; | _ | $</code></li>
+        <li><code>&lt;IdChar&gt; &rarr; &lt;IdStart&gt; | &lt;Digit&gt;</code></li>
+        <li><code>&lt;ExpChar&gt; &rarr; E | e</code></li>
+        <li><code>&lt;FloatSuffix&gt; &rarr; f | F | d | D</code></li>
+        <li><code>&lt;Digit&gt; &rarr; 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9</code></li>
+        <li><code>&lt;Letter&gt; &rarr; a | b | c | ... | z | A | B | C | ... | Z</code></li>
+    </ul>
+
+    <h3><font color="#e8e8e8">Формальное определение G[&lt;Def&gt;]</font></h3>
+    <ul>
+        <li><b>Z</b> = <code>&lt;Def&gt;</code>;</li>
+        <li><b>V<sub>T</sub></b> = <code>{a, b, c, ..., z, A, B, C, ..., Z, _, $, =, +, -, ;, ., &#9251;, 0, 1, 2, ..., 9}</code> (где &#9251; — пробельный символ);</li>
+        <li><b>V<sub>N</sub></b> = <code>{&lt;Def&gt;, &lt;Space1&gt;, &lt;Type&gt;, &lt;Space2&gt;, &lt;Id&gt;, &lt;IdStart&gt;, &lt;IdRem&gt;, &lt;IdChar&gt;, &lt;Number&gt;, &lt;UnsignedNumber&gt;, &lt;Decimal&gt;, &lt;Exponent&gt;, &lt;Integer&gt;, &lt;UnsignedInt&gt;, &lt;ExpChar&gt;, &lt;FloatSuffix&gt;, &lt;Letter&gt;, &lt;Digit&gt;}</code>.</li>
+    </ul>
+</font>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body bgcolor="#2b2b2b" text="#dcdcdc" link="#4a9eff">
+<font face="SansSerif">
+    <h2><font color="#4a9eff">3. Классификация грамматики</font></h2>
+
+    <p>Согласно классификации Хомского, базовая часть грамматики <b>G[&lt;Def&gt;]</b> является автоматной.</p>
+    <p>Правила (1)–(7) относятся к классу праворекурсивных продукций (<code>A &rarr; aB | a | &epsilon;</code>):</p>
+
+    <ol>
+        <li><code>&lt;Def&gt; &rarr; final&lt;Space1&gt;</code></li>
+        <li><code>&lt;Space1&gt; &rarr; &#9251;&lt;Space1&gt; | &#9251;&lt;Type&gt;</code></li>
+        <li><code>&lt;Type&gt; &rarr; double&lt;Space2&gt;</code></li>
+        <li><code>&lt;Space2&gt; &rarr; &#9251;&lt;Space2&gt; | &#9251;&lt;Id&gt;</code></li>
+        <li><code>&lt;Id&gt; &rarr; &lt;IdStart&gt;&lt;IdRem&gt;</code></li>
+        <li><code>&lt;IdRem&gt; &rarr; &lt;IdChar&gt;&lt;IdRem&gt;</code></li>
+        <li><code>&lt;IdRem&gt; &rarr; =&lt;Number&gt;</code></li>
+    </ol>
+
+    <p>Правила должны быть либо только леворекурсивными, либо только праворекурсивными — комбинация тех и других не допускается.</p>
+    <p>Однако правила (8)–(13) содержат конструкции расширенной формы (РБНФ), и при описании в виде набора продукций грамматика не является строго автоматной, хотя распознается конечным автоматом с 17 состояниями:</p>
+
+    <ol start="8">
+        <li><code>&lt;Number&gt; &rarr; [+|-]&lt;UnsignedNumber&gt;[&lt;FloatSuffix&gt;];</code></li>
+        <li><code>&lt;UnsignedNumber&gt; &rarr; &lt;Decimal&gt;[&lt;Exponent&gt;] | &lt;UnsignedInt&gt;&lt;Exponent&gt;</code></li>
+        <li><code>&lt;Exponent&gt; &rarr; &lt;ExpChar&gt;&lt;Integer&gt;</code></li>
+        <li><code>&lt;Decimal&gt; &rarr; [&lt;UnsignedInt&gt;].&lt;UnsignedInt&gt; | &lt;UnsignedInt&gt;.</code></li>
+        <li><code>&lt;Integer&gt; &rarr; [+|-]&lt;UnsignedInt&gt;</code></li>
+        <li><code>&lt;UnsignedInt&gt; &rarr; &lt;Digit&gt;{&lt;Digit&gt;}</code></li>
+    </ol>
+</font>
+</body>
+</html>

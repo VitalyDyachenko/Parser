@@ -1,0 +1,8 @@
+final double A = .001;
+final double B = 001.123;
+final double C = 5E-10;
+final double _val$1 = -39.1f;
+final double X = +5.;
+final double Y = 12.34e+5d;
+final double ERR_CHAR = 12@3.4;
+final double ERR_EXP = 5E;
