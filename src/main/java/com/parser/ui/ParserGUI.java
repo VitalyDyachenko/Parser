@@ -12,6 +12,7 @@ import org.fife.ui.rtextarea.RTextScrollPane;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.event.HyperlinkEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.undo.UndoManager;
 import java.awt.*;
@@ -21,6 +22,9 @@ import java.awt.datatransfer.Transferable;
 import java.awt.event.*;
 import java.io.*;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class ParserGUI extends JFrame {
 
@@ -304,10 +308,24 @@ public class ParserGUI extends JFrame {
 
 		// Меню Текст
 		JMenu textMenu = new JMenu("Текст");
-		String[] textItems = {"Постановка задачи", "Грамматика", "Классификация грамматики", "Метод анализа", "Тестовый пример", "Список литературы", "Исходный код программы"};
-		for (String item : textItems) {
-			JMenuItem menuItem = new JMenuItem(item);
-			menuItem.addActionListener(e -> JOptionPane.showMessageDialog(this, "Раздел в разработке: " + item, "Информация", JOptionPane.INFORMATION_MESSAGE));
+		Map<String, String> textResources = new LinkedHashMap<>();
+		textResources.put("Постановка задачи", "/task.html");
+		textResources.put("Грамматика", "/grammar.html");
+		textResources.put("Классификация грамматики", "/classification.html");
+		textResources.put("Метод анализа", "/method.html");
+		textResources.put("Тестовый пример", null);
+		textResources.put("Список литературы", "/literature.html");
+		textResources.put("Исходный код программы", "/source.html");
+
+		for (Map.Entry<String, String> entry : textResources.entrySet()) {
+			String itemTitle = entry.getKey();
+			String resourcePath = entry.getValue();
+			JMenuItem menuItem = new JMenuItem(itemTitle);
+			if (resourcePath != null) {
+				menuItem.addActionListener(e -> showHtmlDialog(resourcePath, itemTitle));
+			} else {
+				menuItem.addActionListener(e -> insertTestExample());
+			}
 			textMenu.add(menuItem);
 		}
 
@@ -413,25 +431,58 @@ public class ParserGUI extends JFrame {
 	}
 
 	private void showHelpDialog() {
-		URL helpUrl = getClass().getResource("/help.html");
+		showHtmlDialog("/help.html", "Справка");
+	}
 
-		if (helpUrl == null) {
-			JOptionPane.showMessageDialog(this, "Файл справки не найден!", "Ошибка", JOptionPane.ERROR_MESSAGE);
+	// Загрузка и отображение HTML-документа из ресурсов
+	private void showHtmlDialog(String resourcePath, String title) {
+		URL pageUrl = getClass().getResource(resourcePath);
+
+		if (pageUrl == null) {
+			JOptionPane.showMessageDialog(this, "Файл ресурса не найден: " + resourcePath, "Ошибка", JOptionPane.ERROR_MESSAGE);
 			return;
 		}
 
 		try {
 			JEditorPane editorPane = new JEditorPane();
 			editorPane.setEditable(false);
-			editorPane.setPage(helpUrl);
+			editorPane.setPage(pageUrl);
+			// Обработка перехода по внешним ссылкам
+			editorPane.addHyperlinkListener(e -> {
+				if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED && e.getURL() != null) {
+					try {
+						if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+							Desktop.getDesktop().browse(e.getURL().toURI());
+						}
+					} catch (Exception ex) {
+						JOptionPane.showMessageDialog(this, "Не удалось открыть ссылку: " + e.getURL(), "Ошибка", JOptionPane.ERROR_MESSAGE);
+					}
+				}
+			});
 
 			JScrollPane scrollPane = new JScrollPane(editorPane);
-			scrollPane.setPreferredSize(new Dimension(500, 450));
+			scrollPane.setPreferredSize(new Dimension(650, 500));
 
-			JOptionPane.showMessageDialog(this, scrollPane, "Справка", JOptionPane.INFORMATION_MESSAGE);
+			JOptionPane.showMessageDialog(this, scrollPane, title, JOptionPane.INFORMATION_MESSAGE);
 		} catch (IOException e) {
-			JOptionPane.showMessageDialog(this, "Ошибка при загрузке справки: " + e.getMessage(), "Ошибка", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog(this, "Ошибка при загрузке документа: " + e.getMessage(), "Ошибка", JOptionPane.ERROR_MESSAGE);
 			e.printStackTrace();
+		}
+	}
+
+	// Вставка тестового примера из ресурсов в текущую позицию редактора
+	private void insertTestExample() {
+		try (InputStream in = getClass().getResourceAsStream("/test_example.txt")) {
+			if (in == null) {
+				JOptionPane.showMessageDialog(this, "Файл тестового примера не найден!", "Ошибка", JOptionPane.ERROR_MESSAGE);
+				return;
+			}
+			String exampleText = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+			textArea.replaceSelection(exampleText);
+			textArea.requestFocus();
+			setStatusMessage("Вставлен тестовый пример");
+		} catch (IOException e) {
+			JOptionPane.showMessageDialog(this, "Ошибка при чтении тестового примера: " + e.getMessage(), "Ошибка", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -440,7 +491,7 @@ public class ParserGUI extends JFrame {
 				+ "<h2>Текстовый редактор</h2>"
 				+ "<p><b>Версия 1.0</b></p>"
 				+ "<p>Разработан в рамках лабораторной работы.</p>"
-				+ "<p>В дальнейшем будет дополнен функциями языкового процессора.</p>"
+				+ "<p>Содержит синтаксический анализатор десятичных констант Java.</p>"
 				+ "</body></html>";
 
 		JOptionPane.showMessageDialog(this, aboutText, "О программе", JOptionPane.INFORMATION_MESSAGE);
