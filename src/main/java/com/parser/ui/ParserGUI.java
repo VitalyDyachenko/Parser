@@ -14,6 +14,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
 import javax.swing.undo.UndoManager;
 import java.awt.*;
 import java.awt.datatransfer.Clipboard;
@@ -98,6 +99,7 @@ public class ParserGUI extends JFrame {
 					textArea.setFont(newFont);
 					errorTable.setFont(newFont);
 					errorTable.setRowHeight(newSize + 4);
+					configureErrorTableColumns();
 				}
 			}
 		});
@@ -191,6 +193,8 @@ public class ParserGUI extends JFrame {
 			}
 		};
 		errorTable = new JTable(tableModel);
+		errorTable.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
+		configureErrorTableColumns();
 		errorTable.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseClicked(MouseEvent e) {
@@ -223,6 +227,22 @@ public class ParserGUI extends JFrame {
 		// Строка состояния (доп. требование)
 		statusLabel = new JLabel(" Готово");
 		add(statusLabel, BorderLayout.SOUTH);
+	}
+
+	// Настройка стартовой ширины столбцов таблицы с сохранением возможности изменения размера
+	private void configureErrorTableColumns() {
+		FontMetrics fm = errorTable.getFontMetrics(errorTable.getFont());
+		int fourCharsWidth = fm.stringWidth("0000") + errorTable.getIntercellSpacing().width + 12;
+
+		TableColumn pathColumn = errorTable.getColumnModel().getColumn(0);
+		TableColumn lineColumn = errorTable.getColumnModel().getColumn(1);
+		TableColumn colColumn = errorTable.getColumnModel().getColumn(2);
+		TableColumn msgColumn = errorTable.getColumnModel().getColumn(3);
+
+		pathColumn.setPreferredWidth(200);
+		lineColumn.setPreferredWidth(fourCharsWidth);
+		colColumn.setPreferredWidth(fourCharsWidth);
+		msgColumn.setPreferredWidth(580);
 	}
 
 	private void updateStatusBar() {
