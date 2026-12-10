@@ -1,5 +1,9 @@
 package com.parser.ui;
 
+import com.parser.core.ConstantParser;
+import com.parser.core.Parser;
+import com.parser.model.ParseResult;
+import com.parser.model.SyntaxError;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.SyntaxConstants;
 import org.fife.ui.rsyntaxtextarea.Theme;
@@ -11,7 +15,9 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.undo.UndoManager;
 import java.awt.*;
+import java.awt.datatransfer.Clipboard;
 import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.Transferable;
 import java.awt.event.*;
 import java.io.*;
 import java.net.URL;
@@ -27,8 +33,11 @@ public class ParserGUI extends JFrame {
 	private UndoManager undoManager;
 	private JLabel statusLabel;
 	private String statusMessage = "Готово";
+	private final Parser parser;
 
 	public ParserGUI() {
+		this.parser = new ConstantParser();
+
 		setTitle("Compiler - Текстовый редактор");
 		setSize(900, 700);
 		setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
@@ -90,33 +99,79 @@ public class ParserGUI extends JFrame {
 		});
 
 		textArea.setDragEnabled(true);
+		// Сохранение стандартного обработчика буфера обмена RSyntaxTextArea
+		TransferHandler defaultHandler = textArea.getTransferHandler();
 		textArea.setTransferHandler(new TransferHandler() {
 			@Override
+			public int getSourceActions(JComponent c) {
+				return defaultHandler != null ? defaultHandler.getSourceActions(c) : super.getSourceActions(c);
+			}
+
+			@Override
+			public void exportAsDrag(JComponent comp, InputEvent e, int action) {
+				if (defaultHandler != null) {
+					defaultHandler.exportAsDrag(comp, e, action);
+				} else {
+					super.exportAsDrag(comp, e, action);
+				}
+			}
+
+			@Override
+			public void exportToClipboard(JComponent comp, Clipboard clip, int action) throws IllegalStateException {
+				if (defaultHandler != null) {
+					defaultHandler.exportToClipboard(comp, clip, action);
+				} else {
+					super.exportToClipboard(comp, clip, action);
+				}
+			}
+
+			@Override
 			public boolean canImport(TransferSupport support) {
-				return support.isDataFlavorSupported(DataFlavor.javaFileListFlavor);
+				if (support.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+					return true;
+				}
+				return defaultHandler != null && defaultHandler.canImport(support);
+			}
+
+			@Override
+			public boolean canImport(JComponent comp, DataFlavor[] transferFlavors) {
+				for (DataFlavor flavor : transferFlavors) {
+					if (DataFlavor.javaFileListFlavor.equals(flavor)) {
+						return true;
+					}
+				}
+				return defaultHandler != null && defaultHandler.canImport(comp, transferFlavors);
 			}
 
 			@Override
 			public boolean importData(TransferSupport support) {
-				if (!canImport(support)) return false;
-				try {
-					@SuppressWarnings("unchecked")
-					java.util.List<File> files = (java.util.List<File>) support.getTransferable()
-							.getTransferData(DataFlavor.javaFileListFlavor);
-					if (!files.isEmpty() && checkUnsavedChanges()) {
-						File file = files.get(0);
-						String content = new String(java.nio.file.Files.readAllBytes(file.toPath()));
-						textArea.setText(content);
-						currentFile = file;
-						setModified(false);
-						setTitle("Compiler - " + currentFile.getName());
-						setStatusMessage("Открыт: " + currentFile.getName());
-						return true;
+				if (support.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) {
+					try {
+						@SuppressWarnings("unchecked")
+						java.util.List<File> files = (java.util.List<File>) support.getTransferable()
+								.getTransferData(DataFlavor.javaFileListFlavor);
+						if (!files.isEmpty() && checkUnsavedChanges()) {
+							File file = files.get(0);
+							String content = new String(java.nio.file.Files.readAllBytes(file.toPath()));
+							textArea.setText(content);
+							currentFile = file;
+							setModified(false);
+							setTitle("Compiler - " + currentFile.getName());
+							setStatusMessage("Открыт: " + currentFile.getName());
+							return true;
+						}
+					} catch (Exception ex) {
+						ex.printStackTrace();
 					}
-				} catch (Exception ex) {
-					ex.printStackTrace();
+					return false;
 				}
-				return false;
+				// Делегирование вставки текста стандартному обработчику
+				return defaultHandler != null && defaultHandler.importData(support);
+			}
+
+			@Override
+			public boolean importData(JComponent comp, Transferable t) {
+				return defaultHandler != null && defaultHandler.importData(comp, t);
 			}
 		});
 
@@ -139,9 +194,13 @@ public class ParserGUI extends JFrame {
 				if (row >= 0) {
 					try {
 						int line = Integer.parseInt(tableModel.getValueAt(row, 1).toString());
+						int col = Integer.parseInt(tableModel.getValueAt(row, 2).toString());
 						javax.swing.text.Element root = textArea.getDocument().getDefaultRootElement();
 						if (line > 0 && line <= root.getElementCount()) {
-							int pos = root.getElement(line - 1).getStartOffset();
+							javax.swing.text.Element lineElement = root.getElement(line - 1);
+							int lineStart = lineElement.getStartOffset();
+							int lineEnd = lineElement.getEndOffset();
+							int pos = Math.min(lineStart + Math.max(0, col - 1), Math.max(lineStart, lineEnd - 1));
 							textArea.setCaretPosition(pos);
 							textArea.requestFocus();
 						}
@@ -182,7 +241,7 @@ public class ParserGUI extends JFrame {
 	private void initMenu() {
 		JMenuBar menuBar = new JMenuBar();
 
-		// --- Меню Файл ---
+		// Меню Файл
 		JMenu fileMenu = new JMenu("Файл");
 		JMenuItem createItem = new JMenuItem("Создать");
 		JMenuItem openItem = new JMenuItem("Открыть");
@@ -208,7 +267,7 @@ public class ParserGUI extends JFrame {
 		fileMenu.addSeparator();
 		fileMenu.add(exitItem);
 
-		// --- Меню Правка ---
+		// Меню Правка
 		JMenu editMenu = new JMenu("Правка");
 		JMenuItem undoItem = new JMenuItem("Отменить");
 		JMenuItem redoItem = new JMenuItem("Повторить");
@@ -243,7 +302,7 @@ public class ParserGUI extends JFrame {
 		editMenu.addSeparator();
 		editMenu.add(selectAllItem);
 
-		// --- Меню Текст ---
+		// Меню Текст
 		JMenu textMenu = new JMenu("Текст");
 		String[] textItems = {"Постановка задачи", "Грамматика", "Классификация грамматики", "Метод анализа", "Тестовый пример", "Список литературы", "Исходный код программы"};
 		for (String item : textItems) {
@@ -252,13 +311,13 @@ public class ParserGUI extends JFrame {
 			textMenu.add(menuItem);
 		}
 
-		// --- Меню Пуск ---
+		// Меню Пуск
 		JMenu runMenu = new JMenu("Пуск");
 		JMenuItem runItem = new JMenuItem("Запуск анализатора");
-		runItem.addActionListener(e -> JOptionPane.showMessageDialog(this, "Анализатор будет добавлен позже", "В разработке", JOptionPane.WARNING_MESSAGE));
+		runItem.addActionListener(e -> runAnalyzer());
 		runMenu.add(runItem);
 
-		// --- Меню Справка ---
+		// Меню Справка
 		JMenu helpMenu = new JMenu("Справка");
 		JMenuItem helpItem = new JMenuItem("Вызов справки");
 		JMenuItem aboutItem = new JMenuItem("О программе");
@@ -304,7 +363,7 @@ public class ParserGUI extends JFrame {
 		btnCopy.addActionListener(e -> textArea.copy());
 		btnCut.addActionListener(e -> textArea.cut());
 		btnPaste.addActionListener(e -> textArea.paste());
-		btnRun.addActionListener(e -> JOptionPane.showMessageDialog(this, "Анализатор в разработке"));
+		btnRun.addActionListener(e -> runAnalyzer());
 		btnHelp.addActionListener(e -> showHelpDialog());
 		btnAbout.addActionListener(e -> showAboutDialog());
 
@@ -325,6 +384,32 @@ public class ParserGUI extends JFrame {
 		toolBar.add(btnAbout);
 
 		add(toolBar, BorderLayout.NORTH);
+	}
+
+	// Запуск синтаксического анализатора и вывод ошибок в таблицу
+	private void runAnalyzer() {
+		tableModel.setRowCount(0);
+		String filePath = currentFile != null ? currentFile.getAbsolutePath() : "Безымянный";
+		ParseResult result = parser.parse(textArea.getText(), filePath);
+
+		for (SyntaxError error : result.getErrors()) {
+			tableModel.addRow(new Object[]{
+					error.getFilePath(),
+					error.getLine(),
+					error.getColumn(),
+					error.getMessage()
+			});
+		}
+
+		if (result.isSuccess()) {
+			if (result.getDeclarationsCount() == 0) {
+				setStatusMessage("Анализ завершен. Объявления не найдены");
+			} else {
+				setStatusMessage("Анализ завершен успешно. Ошибок не найдено (объявлений: " + result.getDeclarationsCount() + ")");
+			}
+		} else {
+			setStatusMessage("Найдено синтаксических ошибок: " + result.getErrors().size());
+		}
 	}
 
 	private void showHelpDialog() {
@@ -361,7 +446,7 @@ public class ParserGUI extends JFrame {
 		JOptionPane.showMessageDialog(this, aboutText, "О программе", JOptionPane.INFORMATION_MESSAGE);
 	}
 
-	// --- Логика работы с файлами ---
+	// Логика работы с файлами
 
 	private void newFile() {
 		if (checkUnsavedChanges()) {

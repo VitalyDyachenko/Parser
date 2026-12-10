@@ -18,7 +18,7 @@
             <configuration>
               <transformers>
                 <transformer>
-                  <mainClass>com.Main</mainClass>
+                  <mainClass>com.parser.Main</mainClass>
                 </transformer>
               </transformers>
             </configuration>
